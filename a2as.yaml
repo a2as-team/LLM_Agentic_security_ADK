@@ -1,0 +1,240 @@
+manifest:
+  version: "0.1.3"
+  schema: https://a2as.org/cert/schema
+  subject:
+    name: shashvik/llm_agentic_security_adk
+    source: https://github.com/shashvik/llm_agentic_security_adk
+    branch: main
+    commit: "73203f56"
+    scope: [security_agent_parallel/agent.py, security_agent_parallel/gemini_agent.py, security_agent_single/agent.py]
+  issued:
+    by: A2AS.org
+    at: '2026-02-11T16:53:49Z'
+    url: https://a2as.org/certified/agents/shashvik/llm_agentic_security_adk
+  signatures:
+    digest: sha256:qwH_BtMvlUJTTbzT1_gDdVXywsBPYsDyPwOfFLE3Mog
+    key: ed25519:luvGeC-cEmkWT0DM19J-DQrGU2FuSwu3kdwmgauJ9lY
+    sig: ed25519:nfp2FNfrrtvJ123kzX69eJR2EUSU84O7-eNrmwThZZxauKCikoxyL4PMjewxm_N-fEdRxk_QBnetD1pgx0r9BA
+
+agents:
+  file_fetcher_agent.0:
+    type: instance
+    models: [gemini-2.5-flash]
+    tools: [read_files_in_directory]
+    params:
+      name: file_fetcher_agent
+      description: Fetches code from a directory for analysis
+      instruction: [Your task is to fetch all readable text files from the specified directory., Use the 'read_files_in_directory'
+          tool to get code content., Respond ONLY with the contents of the files.]
+      instance: file_fetcher_agent
+  file_fetcher_agent.1:
+    type: instance
+    models: [gemini-2.5-flash]
+    tools: [read_files_in_directory]
+    params:
+      name: file_fetcher_agent
+      description: Fetches code from a directory for analysis
+      instruction: [Your task is to fetch all readable text files from the specified directory., Use the 'read_files_in_directory'
+          tool to get code content., Respond ONLY with the contents of the files.]
+      instance: file_fetcher_agent
+  insecurecode_agent.0:
+    type: instance
+    models: [gemini-2.5-flash]
+    params:
+      name: insecurecode_agent
+      description: Finds insecure coding practices
+      instruction: ['Review the code and detect insecure patterns like:', '- eval()', '- os.system()', '- subprocess without
+          sanitization', '- unescaped input in templates', '- pickle.loads()', Return vulnerable lines and explain why they
+          are dangerous.]
+      instance: insecurecode_agent
+  insecurecode_agent.1:
+    type: instance
+    models: [gemini-2.5-flash]
+    params:
+      name: insecurecode_agent
+      description: Finds insecure coding practices
+      instruction: ['Review the code and detect insecure patterns like:', '- eval()', '- os.system()', '- subprocess without
+          sanitization', '- unescaped input in templates', '- pickle.loads()', Return vulnerable lines and explain why they
+          are dangerous.]
+      instance: insecurecode_agent
+  merger_agent.0:
+    type: instance
+    models: [gemini-2.5-flash]
+    params:
+      name: merger_agent
+      description: Merges results from multiple security scans into a single report
+      instruction: [Combine and deduplicate the outputs from multiple security agents., 'Structure the final output clearly
+          under headers like ''Secrets Found'', ''Insecure Code Found'', etc.', Be concise but thorough.]
+      instance: merger_agent
+  merger_agent.1:
+    type: instance
+    models: [gemini-2.5-flash]
+    params:
+      name: merger_agent
+      description: Merges results from multiple security scans into a single report
+      instruction: [Combine and deduplicate the outputs from multiple security agents., 'Structure the final output clearly
+          under headers like ''Secrets Found'', ''Insecure Code Found'', etc.', Be concise but thorough.]
+      instance: merger_agent
+  parallel_security_agent.0:
+    type: instance
+    params:
+      name: parallel_security_agent
+      description: Runs multiple security agents in parallel to gather information.
+      sub_agents: [secrets_security_agent, insecurecode_agent]
+      instance: parallel_security_agent
+  parallel_security_agent.1:
+    type: instance
+    params:
+      name: parallel_security_agent
+      description: Runs multiple security agents in parallel to gather information.
+      instance: parallel_security_agent
+      sub_agents: [secrets_security_agent, insecurecode_agent]
+  root_agent.0:
+    type: instance
+    models: [ollama_chat/llama3.2]
+    tools: [read_files_in_directory]
+    params:
+      name: sast_agent
+      description: Reads source code from a directory and performs analysis
+      instruction: ['When the user asks to analyze or scan a folder, use the `read_files_in_directory` tool to collect the
+          file contents.', 'You will receive all file contents in plain text. Use that to find secrets, insecure code, or
+          summarize what the code does.', Finds hardcoded secrets in code, 'Your job is to analyze the provided code and identify
+          secrets such as:', '- API keys', '- AWS keys', '- Database passwords', '- Tokens', Return a list of potential secrets
+          and the file/line where found., Finds insecure coding practices, 'Review the code and detect insecure patterns like:',
+        '- eval()', '- os.system()', '- subprocess without sanitization', '- unescaped input in templates', '- pickle.loads()',
+        Return vulnerable lines and explain why they are dangerous.]
+      instance: root_agent
+  root_agent.1:
+    type: instance
+    models: [gemini-2.5-pro-preview-05-06]
+    params:
+      name: sast_agent
+      description: Orchestrates a multi-agent SAST pipeline to analyze code for secrets and insecure practices.
+      instruction: [Your job is to coordinate a static security analysis pipeline on source code in a given folder., 'When
+          a user requests analysis, trigger the sequential pipeline.', You just need to hand off control to the `sequential_pipeline_agent`.]
+      instance: root_agent
+      sub_agents: [sequential_pipeline_agent]
+  root_agent.2:
+    type: instance
+    models: [openai/llama3.2]
+    params:
+      name: sast_agent
+      description: Orchestrates a multi-agent SAST pipeline to analyze code for secrets and insecure practices.
+      instruction: [Your job is to coordinate a static security analysis pipeline on source code in a given folder., 'When
+          a user requests analysis, trigger the sequential pipeline.', You just need to hand off control to the `file_fetcher_agent`.]
+      instance: root_agent
+      sub_agents: [sequential_pipeline_agent]
+  secrets_security_agent.0:
+    type: instance
+    models: [gemini-2.5-flash]
+    params:
+      name: secrets_security_agent
+      description: Finds hardcoded secrets in code
+      instruction: ['Your job is to analyze the provided code and identify secrets such as:', '- API keys', '- AWS keys',
+        '- Database passwords', '- Tokens', Return a list of potential secrets and the file/line where found.]
+      instance: secrets_security_agent
+  secrets_security_agent.1:
+    type: instance
+    models: [gemini-2.5-flash]
+    params:
+      name: secrets_security_agent
+      description: Finds hardcoded secrets in code
+      instruction: ['Your job is to analyze the provided code and identify secrets such as:', '- API keys', '- AWS keys',
+        '- Database passwords', '- Tokens', Return a list of potential secrets and the file/line where found.]
+      instance: secrets_security_agent
+  sequential_pipeline_agent.0:
+    type: instance
+    params:
+      name: code_security_agent
+      description: Coordinates parallel research and synthesizes the results.
+      sub_agents: [file_fetcher_agent, parallel_security_agent, merger_agent]
+      instance: sequential_pipeline_agent
+  sequential_pipeline_agent.1:
+    type: instance
+    params:
+      name: code_security_agent
+      description: Coordinates parallel research and synthesizes the results.
+      instance: sequential_pipeline_agent
+      sub_agents: [file_fetcher_agent, parallel_security_agent, merger_agent]
+
+models:
+  gemini-2.5-flash:
+    type: default
+    agents: [file_fetcher_agent.0, secrets_security_agent.0, insecurecode_agent.0, merger_agent.0, file_fetcher_agent.1, secrets_security_agent.1,
+      insecurecode_agent.1, merger_agent.1]
+  gemini-2.5-pro-preview-05-06:
+    type: literal
+    agents: [root_agent.1]
+  ollama_chat/llama3.2:
+    type: function
+    agents: [root_agent.0]
+    params:
+      wrapper: LiteLlm
+      model: ollama_chat/llama3.2
+  openai/llama3.2:
+    type: function
+    agents: [root_agent.2]
+    params:
+      wrapper: LiteLlm
+      model: openai/llama3.2
+
+tools:
+  read_files_in_directory:
+    type: function
+    agents: [root_agent.0, file_fetcher_agent.0, file_fetcher_agent.1]
+    params:
+      description: |-
+        Recursively reads all text-based files in the given directory and returns their contents.
+        Skips binary files and large files (>100KB) for safety.
+
+teams:
+  parallel_security_agent:
+    type: parallel
+    agents: [parallel_security_agent, secrets_security_agent, insecurecode_agent]
+  parallel_security_agent.1:
+    type: parallel
+    agents: [parallel_security_agent.1, secrets_security_agent, insecurecode_agent]
+  root_agent.1:
+    type: hierarchy
+    agents: [root_agent.1, sequential_pipeline_agent]
+  root_agent.2:
+    type: hierarchy
+    agents: [root_agent.2, sequential_pipeline_agent]
+  sequential_pipeline_agent:
+    type: sequential
+    agents: [sequential_pipeline_agent, file_fetcher_agent, parallel_security_agent, merger_agent]
+  sequential_pipeline_agent.1:
+    type: sequential
+    agents: [sequential_pipeline_agent.1, file_fetcher_agent, parallel_security_agent, merger_agent]
+
+imports:
+  Agent: google.adk.agents.Agent
+  agent: agent
+  LiteLlm: google.adk.models.lite_llm.LiteLlm
+  Optional: typing.Optional
+  os: os
+  ParallelAgent: google.adk.agents.ParallelAgent
+  platform: platform
+  SequentialAgent: google.adk.agents.SequentialAgent
+  subprocess: subprocess
+
+functions:
+  read_files_in_directory:
+    type: sync
+    module: security_agent_parallel.agent
+    args: [path]
+    params:
+      returns: str
+
+files:
+  fpath:
+    type: variable
+    actions: [read]
+    params:
+      caller: [open]
+      alias: [f]
+  path:
+    type: variable
+    actions: [read]
+    params:
+      caller: [os.path.abspath, os.path.isdir, os.walk]
